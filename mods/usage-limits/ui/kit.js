@@ -13,8 +13,8 @@ export const modIcon = (name) => `mods/${MOD}/icons/${name}.svg`;
 
 const ONE_COLOR_GLYPHS = new Set(PROVIDERS.filter((p) => p.oneColorGlyph).map((p) => p.id));
 
-export function providerIcon(id, path, color) {
-  return ONE_COLOR_GLYPHS.has(id) ? svg(path).size(ICON_SIZE).text_color(color) : image(path).size(ICON_SIZE);
+export function providerIcon(id, path, color, size = ICON_SIZE) {
+  return ONE_COLOR_GLYPHS.has(id) ? svg(path).size(size).text_color(color) : image(path).size(size);
 }
 
 export function levelColor(level, t) {
@@ -30,16 +30,16 @@ export function sessionNumberColor(level, text, t) {
 
 export const limitNumberColor = (level, text, t) => (text === NO_READING ? t.dim : levelColor(level, t));
 
-export function usageBar(width, fill, tick, color, t) {
-  return div().relative().w(width).h(4).rounded(2).bg(t.border).flex_none()
-    .child(div().absolute().left(0).top(0).h(4).rounded(2).w(Math.round(width * fill)).bg(color))
-    .when(tick != null, (b) => b.child(div().absolute().top(-2).left(Math.round(width * tick)).w(1).h(8).bg(t.foreground).opacity(0.75)));
-}
+export const usageBarOf = (thick) => (width, fill, tick, color, t) => div().relative().w(width).h(thick).rounded(thick / 2).bg(t.border).flex_none()
+  .child(div().absolute().left(0).top(0).h(thick).rounded(thick / 2).w(Math.round(width * fill)).bg(color))
+  .when(tick != null, (b) => b.child(div().absolute().top(-thick / 2).left(Math.round(width * tick)).w(1).h(thick * 2).bg(t.foreground).opacity(0.75)));
+
+export const usageBar = usageBarOf(4);
 
 const ACTIVE_ACCOUNT_DOT_SIZE = 6;
 export const activeAccountDot = (t) => div().size(ACTIVE_ACCOUNT_DOT_SIZE).rounded(ACTIVE_ACCOUNT_DOT_SIZE / 2).bg(t.accent).flex_none();
 
-export const divider = (t) => div().w(1).h(14).bg(t.border).flex_none();
+export const divider = (t, h = 14) => div().w(1).h(h).bg(t.border).flex_none();
 
 export const rule = (t) => div().h(1).bg(t.border).flex_none();
 
