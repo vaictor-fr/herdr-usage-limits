@@ -98,13 +98,13 @@ async function readRemoteClaudeSession(options) {
   return readTerminalSession("vps/t7", options);
 }
 
-test("session: a terminal on another machine is read there, without this computer's Claude folders", async () => {
-  const read = await readRemoteClaudeSession({ claudeDirs: ["/Users/me/.claude-work"], otherMachines: true });
+test("session: a terminal on another machine is read there, with the account folders it is given", async () => {
+  const read = await readRemoteClaudeSession({ claudeDirs: ["~/.claude", "~/.claude-md"], otherMachines: true });
   assert.equal(read.session.data.tokens, 50000);
   assert.equal(read.session.title, "app");
   const [[, args, opts]] = remoteRuns();
   assert.equal(opts.on, "vps");
-  assert.deepEqual(args, [`${REMOTE_DIR}/helpers/session.sh`, "claude", "4242"]);
+  assert.deepEqual(args, [`${REMOTE_DIR}/helpers/session.sh`, "claude", "4242", "~/.claude", "~/.claude-md"]);
 });
 
 test("session: a terminal here is read here, with the Claude folders", async () => {
@@ -141,6 +141,28 @@ test("off by default: a terminal on another machine has no session, and nothing 
   const read = await readRemoteClaudeSession({ claudeDirs: [] });
   assert.equal(read.session, null);
   assert.equal(remoteRuns().length + localRuns().length + copies().length, 0);
+});
+
+const ACCOUNT_ON_VPS = { id: "claude-md", helper: "helpers/claude-usage.sh", args: ["~/.claude-md"], machine: "vps" };
+
+test("account on another machine: asked there only, with its folder, when the setting is on and the machine ready", async () => {
+  resetHost();
+  host.machines = [{ name: "vps", layout: "ready" }];
+  fakeMachines({ local: { "claude-usage.sh": () => ({ code: 0, stdout: "here" }) }, remote: { "claude-usage.sh": (a) => ({ code: 0, stdout: `vps ${a.join(" ")}` }) } });
+  const { runProviderHelper } = await freshHelpersModule();
+  assert.equal((await runProviderHelper(ACCOUNT_ON_VPS, ON)).stdout, "vps ~/.claude-md");
+  assert.equal(localRuns().length, 0, "never asked on this computer");
+});
+
+test("account on another machine: not installed while the setting is off or the machine isn't ready, and nothing runs", async () => {
+  for (const [machines, opts] of [[[{ name: "vps", layout: "ready" }], {}], [[{ name: "vps", layout: "loading" }], ON], [[], ON]]) {
+    resetHost();
+    host.machines = machines;
+    fakeMachines({ remote: { "claude-usage.sh": () => ({ code: 0, stdout: "vps" }) } });
+    const { runProviderHelper } = await freshHelpersModule();
+    assert.equal((await runProviderHelper(ACCOUNT_ON_VPS, opts)).code, 127, JSON.stringify(machines));
+    assert.equal(host.execs.length, 0);
+  }
 });
 
 test("pack: the same helpers give the same fingerprint, a changed helper a new one", async () => {

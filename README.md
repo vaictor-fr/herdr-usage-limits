@@ -212,6 +212,7 @@ section in the panel with its plan, its own row in the settings.
 - `~/.claude` is asked with `CLAUDE_CONFIG_DIR` unset, as Claude Code's default sign-in
   expects.
 - Without `claudeAccounts`, nothing changes: one Claude, from Herdr's own environment.
+- `machine` (optional) puts an account on another machine connected to Herdr, e.g. `{ "configDir": "~/.claude-md", "machine": "vps" }`. That account is asked there, only with "Read agents on other machines" on and once the machine is connected. For a terminal on that machine, the focused session is looked up in that account's folder and in those of the accounts without `machine`. A terminal on a machine that no account names keeps the default lookup there (`CLAUDE_CONFIG_DIR` or `~/.claude`).
 
 ### Antigravity (agy)
 

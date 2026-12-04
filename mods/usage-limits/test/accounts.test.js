@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { accountTag, claudeAccounts } from "../lib/accounts.js";
-import { PROVIDERS, activeAccountId, claudeConfigDirs, providersFor } from "../providers/index.js";
+import { FOLDER_ON_ANOTHER_MACHINE, PROVIDERS, activeAccountId, claudeConfigDirs, providersFor } from "../providers/index.js";
 import { barModel, cardModel, chooseDensity } from "../lib/view.js";
 import { effectivePrefs } from "../lib/prefs.js";
 import { settingsRows, spendBarOn } from "../lib/settings.js";
@@ -131,4 +131,14 @@ test("spend default: a second account's limits count as limits", () => {
   const ps = providersFor(TWO);
   const states = { claude: { report: null, lastGood: null, installed: false }, "claude-work": TWO_STATES["claude-work"], codex: { report: null, lastGood: null, installed: false }, "opencode-go": { report: null, lastGood: null, installed: false }, agy: { report: null, lastGood: null, installed: false } };
   assert.equal(spendBarOn(effectivePrefs(), states, "opencode", ps), false);
+});
+
+test("accounts: an account can live on another machine; session folders keep their places, elsewhere ones never match", () => {
+  const ps = providersFor({ claudeAccounts: [{ configDir: "~/.claude" }, { configDir: "~/.claude-md", name: "Claude MD", machine: " vps " }] });
+  assert.deepEqual(ps.slice(0, 2).map((p) => [p.id, p.tag ?? null, p.machine ?? null, p.args]), [["claude", null, null, ["~/.claude"]], ["claude-md", "md", "vps", ["~/.claude-md"]]]);
+  assert.deepEqual(claudeConfigDirs(ps), ["~/.claude", FOLDER_ON_ANOTHER_MACHINE]);
+  assert.deepEqual(claudeConfigDirs(ps, "vps"), ["~/.claude", "~/.claude-md"]);
+  assert.deepEqual(claudeConfigDirs(ps, "other"), [], "a machine no account names keeps its default lookup");
+  assert.deepEqual(claudeConfigDirs(providersFor({ claudeAccounts: [{ configDir: "/Users/me/.claude" }, { configDir: "~/.claude-work" }] }), "vps"), []);
+  assert.equal(Object.hasOwn(providersFor(TWO)[1], "machine"), false);
 });

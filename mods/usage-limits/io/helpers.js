@@ -11,6 +11,7 @@ const SESSION_MODE_BY_APP = { "claude-code": "claude", codex: "codex", opencode:
 const CLAUDE_MODE = SESSION_MODE_BY_APP["claude-code"];
 const NO_SESSION = { session: null, choices: null, manual: false };
 const NOT_INSTALLED = 127;
+const NOT_INSTALLED_ANYWHERE = { code: NOT_INSTALLED, stdout: "", stderr: "" };
 
 const modDir = () => `${appHome()}/mods/${MOD}`;
 const helperPath = (helper) => `${modDir()}/${helper}`;
@@ -91,6 +92,10 @@ async function firstRemoteWithIt(p, args, opts, local) {
 }
 
 export function runProviderHelper(p, { otherMachines = false } = {}) {
+  if (p.machine) {
+    const reachable = otherMachines && remoteMachines().includes(p.machine);
+    return reachable ? runHelper(p.machine, p.helper, p.args ?? []) : Promise.resolve(NOT_INSTALLED_ANYWHERE);
+  }
   const where = otherMachines ? machineWhereProviderAnswered[p.id] : null;
   if (where) {
     const retry = () => {
@@ -110,10 +115,10 @@ function bindingFor(app, terminal, pid) {
   return codexBinding(shared(KEY_BINDINGS), terminal, pid, shared("patchbay.chat.bindings"), shared("patchbay.sessions")?.boot);
 }
 
-function sessionArgs(app, pid, binding, thisComputersClaudeDirs) {
+function sessionArgs(app, pid, binding, claudeDirs) {
   const args = [app, String(pid)];
   if (binding) args.push(binding.id, binding.identity);
-  if (app === CLAUDE_MODE) args.push(...thisComputersClaudeDirs);
+  if (app === CLAUDE_MODE) args.push(...claudeDirs);
   return args;
 }
 
@@ -126,7 +131,7 @@ export async function readTerminalSession(terminal, { claudeDirs = [], numbers =
     const machine = machineOf(terminal);
     if (machine && !otherMachines) return NO_SESSION;
     const binding = bindingFor(app, terminal, pid);
-    const args = sessionArgs(app, pid, binding, machine ? [] : claudeDirs);
+    const args = sessionArgs(app, pid, binding, claudeDirs);
     const result = await runHelper(machine, "helpers/session.sh", args, { timeout: SESSION_HELPER_DEADLINE_MS });
     return sessionReadResult(result, app, binding, pid, folderName(info.cwd));
   } catch {

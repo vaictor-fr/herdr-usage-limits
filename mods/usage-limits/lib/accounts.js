@@ -35,7 +35,8 @@ export function claudeAccounts(list, takenIds = []) {
     const suffix = folderSuffix(configDir);
     const id = idFor(entry, place, suffix);
     if (takenIds.includes(id) || out.some((a) => a.id === id)) continue;
-    out.push({ id, name: nameFor(entry, id, place, suffix), configDir });
+    const machine = text(entry.machine);
+    out.push({ id, name: nameFor(entry, id, place, suffix), configDir, ...(machine ? { machine } : {}) });
   }
   return out;
 }

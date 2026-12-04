@@ -2,7 +2,7 @@ import { View } from "gpui-kit";
 import { focused, theme, props, shared, setShared } from "herdr";
 import { activeAccountId, claudeConfigDirs, marksActiveAccount, providersFor } from "./providers/index.js";
 import { KEY_PREFS, KEY_REFRESH, KEY_STATE, nowS, refreshCooling, states, viewActions } from "./actions.js";
-import { readTerminalSession, readyOtherMachines, runProviderHelper } from "./io/helpers.js";
+import { machineOf, readTerminalSession, readyOtherMachines, runProviderHelper } from "./io/helpers.js";
 import { PANEL, barModel, cardModel, chooseDensity, sessionNumbersWidth, wanted } from "./lib/view.js";
 import { effectivePrefs, inPanel } from "./lib/prefs.js";
 import { sessionOnBar, sessionView } from "./lib/session.js";
@@ -83,7 +83,7 @@ export default class UsageLimits extends View {
     if (!terminal) return this.forgetSession();
     this.sessionBusy = true;
     cx.spawn(async (later) => {
-      const read = await readTerminalSession(terminal, { claudeDirs: claudeConfigDirs(this.providers), numbers, otherMachines: this.prefs().otherMachines });
+      const read = await readTerminalSession(terminal, { claudeDirs: claudeConfigDirs(this.providers, machineOf(terminal)), numbers, otherMachines: this.prefs().otherMachines });
       this.sessionBusy = false;
       if (terminal !== this.terminal || sessionRevision !== this.sessionRevision) return this.readSession(later);
       const keep = sessionWanted(this.prefs());

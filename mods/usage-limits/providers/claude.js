@@ -60,6 +60,6 @@ const claude = {
 
 export default claude;
 
-export function claudeAccount({ id, name, configDir }, tag) {
-  return { ...claude, id, name, configDir, args: [configDir], ...(tag ? { tag } : {}) };
+export function claudeAccount({ id, name, configDir, machine }, tag) {
+  return { ...claude, id, name, configDir, args: [configDir], ...(tag ? { tag } : {}), ...(machine ? { machine } : {}) };
 }

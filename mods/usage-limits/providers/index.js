@@ -21,7 +21,15 @@ export function providersFor(props) {
 
 const accountsOf = (providers) => providers.filter((p) => p.configDir != null);
 
-export const claudeConfigDirs = (providers) => accountsOf(providers).map((p) => p.configDir);
+export const FOLDER_ON_ANOTHER_MACHINE = "/nonexistent/claude-account-on-another-machine";
+
+const livesOn = (p, machine) => p.machine == null || p.machine === machine;
+
+export function claudeConfigDirs(providers, machine = null) {
+  const accounts = accountsOf(providers);
+  if (machine != null && !accounts.some((p) => p.machine === machine)) return [];
+  return accounts.map((p) => (livesOn(p, machine) ? p.configDir : FOLDER_ON_ANOTHER_MACHINE));
+}
 
 export const marksActiveAccount = (providers) => accountsOf(providers).length >= MARKED_FROM_ACCOUNTS;
 
